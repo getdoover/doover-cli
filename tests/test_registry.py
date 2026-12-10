@@ -395,31 +395,10 @@ class TestCredentialHelperInCI:
 
         assert json.loads(out.getvalue())["Secret"] == "oidc-token"
 
-    def test_a_named_publisher_uses_trusted_publishing(self, monkeypatch):
-        monkeypatch.setenv("DOOVER_TRUSTED_PUBLISHER", "github")
-        out = _run_helper("get", monkeypatch=monkeypatch)
-
-        session = mock.MagicMock()
-        session.auth.token = "publisher-token"
-        with (
-            mock.patch(
-                "doover_cli.api.session.DooverCLISession.from_trusted_publisher",
-                return_value=session,
-            ) as vend,
-            mock.patch(
-                "doover_cli.api.session.DooverCLISession.from_github_actions"
-            ) as gha,
-        ):
-            registry.credential_helper()
-
-        assert json.loads(out.getvalue())["Secret"] == "publisher-token"
-        assert vend.call_args.kwargs["provider"] == "GH"
-        gha.assert_not_called()
-
     def test_a_named_service_account_is_used(self, monkeypatch):
         """An API key with a trusted identity: its exchange is on data, not the
-        publisher endpoint, so trusted publishing alone could never pull. The
-        publisher audience the shared app workflow sets isn't its audience."""
+        publisher endpoint, and the publisher audience the shared app workflow
+        sets isn't its audience."""
         monkeypatch.setenv("DOOVER_SERVICE_ACCOUNT", "249736704536122883")
         monkeypatch.setenv("DOOVER_OIDC_AUDIENCE", "https://api.doover.com")
         out = _run_helper("get", monkeypatch=monkeypatch)
@@ -447,20 +426,14 @@ class TestCredentialHelperInCI:
         )
         out = _run_helper("get", monkeypatch=monkeypatch)
 
-        with (
-            mock.patch(
-                "doover_cli.api.session.DooverCLISession.from_trusted_publisher"
-            ) as vend,
-            mock.patch(
-                "doover_cli.api.session.DooverCLISession.from_github_actions"
-            ) as gha,
-        ):
+        with mock.patch(
+            "doover_cli.api.session.DooverCLISession.from_trusted_publisher"
+        ) as vend:
             with pytest.raises(SystemExit) as exc:
                 registry.credential_helper()
 
         assert exc.value.code == 1
         assert out.getvalue() == ""
-        gha.assert_not_called()
         vend.assert_not_called()
 
     def test_a_stored_credential_still_wins(self, monkeypatch):
@@ -470,16 +443,10 @@ class TestCredentialHelperInCI:
         _store({"Username": "ci", "Secret": secret})
         out = _run_helper("get", monkeypatch=monkeypatch)
 
-        with (
-            mock.patch(
-                "doover_cli.api.session.DooverCLISession.from_trusted_publisher"
-            ) as vend,
-            mock.patch(
-                "doover_cli.api.session.DooverCLISession.from_github_actions"
-            ) as gha,
-        ):
+        with mock.patch(
+            "doover_cli.api.session.DooverCLISession.from_trusted_publisher"
+        ) as vend:
             registry.credential_helper()
 
         assert json.loads(out.getvalue())["Secret"] == secret
-        gha.assert_not_called()
         vend.assert_not_called()

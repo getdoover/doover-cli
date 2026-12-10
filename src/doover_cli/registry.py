@@ -173,13 +173,12 @@ def _token_for_registry(server_url: str) -> str:
     if os.environ.get("DOOVER_API_TOKEN"):
         return token_from(DooverCLISession.from_env())
 
-    # GitHub Actions with no stored token: the CLI authenticates over OIDC (an
-    # API key's trusted identity, or a trusted publisher), and there is no
-    # profile to match on. A push
+    # GitHub Actions with no stored token: the CLI authenticates over the
+    # trusted-publisher OIDC flow, and there is no profile to match on. A push
     # never reaches here -- `docker login` stores the brokered credential and the
     # `get` above serves it -- but a *pull* does, and without this the helper
     # falls through to a profile config that does not exist on a runner.
-    from .utils.api import _trusted_publisher_provider, ci_session
+    from .utils.api import _trusted_publisher_provider, setup_session
 
     provider = _trusted_publisher_provider()
     if provider:
@@ -191,7 +190,9 @@ def _token_for_registry(server_url: str) -> str:
                 f"this workflow targets {control_url or 'production'}, which does "
                 f"not serve {server_url}"
             )
-        return token_from(ci_session(provider))
+        # With a provider set this is never the profile path, so it chooses
+        # between an API key's trusted identity and a trusted publisher.
+        return token_from(setup_session("default"))
 
     from pydoover.api.auth import ConfigManager
 
