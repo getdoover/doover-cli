@@ -24,6 +24,43 @@ def _trusted_publisher_provider() -> str | None:
     return None
 
 
+def ci_session(provider: str | None) -> DooverCLISession | None:
+    """A session for a CI job with no stored secret, or None: a named service
+    account, else on GitHub (no publisher named) the account whose trusted
+    identity matches this job, falling back to trusted publishing.
+
+    An API key's trusted identity and a trusted publisher expect different
+    audiences (`doover` and `https://api.doover.com`), so each has its own
+    setting: the shared app workflow sets DOOVER_OIDC_AUDIENCE for publishing."""
+    account_audience = os.environ.get("DOOVER_SERVICE_ACCOUNT_AUDIENCE")
+    publisher_audience = os.environ.get("DOOVER_OIDC_AUDIENCE")
+    data_url = os.environ.get("DOOVER_DATA_API_BASE_URL")
+    control_url = os.environ.get("DOOVER_CONTROL_API_BASE_URL")
+
+    service_account = os.environ.get("DOOVER_SERVICE_ACCOUNT")
+    if service_account:
+        return DooverCLISession.from_service_account(
+            service_account,
+            audience=account_audience,
+            data_base_url=data_url,
+            control_base_url=control_url,
+        )
+    if provider == "GH" and not os.environ.get("DOOVER_TRUSTED_PUBLISHER"):
+        return DooverCLISession.from_github_actions(
+            account_audience=account_audience,
+            publisher_audience=publisher_audience,
+            data_base_url=data_url,
+            control_base_url=control_url,
+        )
+    if provider:
+        return DooverCLISession.from_trusted_publisher(
+            provider=provider,
+            audience=publisher_audience,
+            control_base_url=control_url,
+        )
+    return None
+
+
 def setup_session(
     profile_name: str,
     config_manager: ConfigManager | None = None,
@@ -31,32 +68,9 @@ def setup_session(
     if os.environ.get("DOOVER_API_TOKEN"):
         return DooverCLISession.from_env()
 
-    # A service account trusting this CI job: preferred over the older
-    # trusted-publisher flow when named.
-    service_account = os.environ.get("DOOVER_SERVICE_ACCOUNT")
-    if service_account:
-        return DooverCLISession.from_service_account(
-            service_account,
-            audience=os.environ.get("DOOVER_OIDC_AUDIENCE"),
-            data_base_url=os.environ.get("DOOVER_DATA_API_BASE_URL"),
-            control_base_url=os.environ.get("DOOVER_CONTROL_API_BASE_URL"),
-        )
-
-    provider = _trusted_publisher_provider()
-    if provider == "GH" and not os.environ.get("DOOVER_TRUSTED_PUBLISHER"):
-        # No account named: data finds the one trusting this job, else
-        # trusted publishing.
-        return DooverCLISession.from_github_actions(
-            audience=os.environ.get("DOOVER_OIDC_AUDIENCE"),
-            data_base_url=os.environ.get("DOOVER_DATA_API_BASE_URL"),
-            control_base_url=os.environ.get("DOOVER_CONTROL_API_BASE_URL"),
-        )
-    if provider:
-        return DooverCLISession.from_trusted_publisher(
-            provider=provider,
-            audience=os.environ.get("DOOVER_OIDC_AUDIENCE"),
-            control_base_url=os.environ.get("DOOVER_CONTROL_API_BASE_URL"),
-        )
+    session = ci_session(_trusted_publisher_provider())
+    if session:
+        return session
 
     manager = config_manager or ConfigManager(profile_name)
     manager.current_profile = profile_name

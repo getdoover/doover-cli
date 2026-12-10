@@ -103,7 +103,8 @@ class DooverCLISession:
     def from_github_actions(
         cls,
         *,
-        audience: str | None = None,
+        account_audience: str | None = None,
+        publisher_audience: str | None = None,
         data_base_url: str | None = None,
         control_base_url: str | None = None,
         timeout: float = 60.0,
@@ -123,9 +124,10 @@ class DooverCLISession:
         publisher = dict(
             provider="GH", control_base_url=control_base_url, timeout=timeout
         )
-        if audience:
-            account["audience"] = audience
-            publisher["audience"] = audience
+        if account_audience:
+            account["audience"] = account_audience
+        if publisher_audience:
+            publisher["audience"] = publisher_audience
         auth = _ServiceAccountOrPublisher(
             ServiceAccountAuthClient(**account),
             TrustedPublisherAuthClient(**publisher),

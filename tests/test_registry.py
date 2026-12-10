@@ -418,9 +418,10 @@ class TestCredentialHelperInCI:
 
     def test_a_named_service_account_is_used(self, monkeypatch):
         """An API key with a trusted identity: its exchange is on data, not the
-        publisher endpoint, so trusted publishing alone could never pull."""
+        publisher endpoint, so trusted publishing alone could never pull. The
+        publisher audience the shared app workflow sets isn't its audience."""
         monkeypatch.setenv("DOOVER_SERVICE_ACCOUNT", "249736704536122883")
-        monkeypatch.setenv("DOOVER_OIDC_AUDIENCE", "doover")
+        monkeypatch.setenv("DOOVER_OIDC_AUDIENCE", "https://api.doover.com")
         out = _run_helper("get", monkeypatch=monkeypatch)
 
         session = mock.MagicMock()
@@ -433,7 +434,7 @@ class TestCredentialHelperInCI:
 
         assert json.loads(out.getvalue())["Secret"] == "account-token"
         assert vend.call_args.args == ("249736704536122883",)
-        assert vend.call_args.kwargs["audience"] == "doover"
+        assert vend.call_args.kwargs["audience"] is None
 
     def test_a_registry_from_another_environment_is_refused(self, monkeypatch):
         """A staging workflow must not hand its token to the production registry.
