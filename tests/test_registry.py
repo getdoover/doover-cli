@@ -366,14 +366,14 @@ class TestCredentialHelperInCI:
         monkeypatch.setenv("GITHUB_ACTIONS", "true")
         monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "runner-token")
 
-    def test_get_uses_the_trusted_publisher_flow(self, monkeypatch):
+    def test_get_uses_the_github_actions_flow(self, monkeypatch):
         monkeypatch.setenv("DOOVER_CONTROL_API_BASE_URL", "https://api.doover.com")
         out = _run_helper("get", monkeypatch=monkeypatch)
 
         session = mock.MagicMock()
         session.auth.token = "oidc-token"
         with mock.patch(
-            "doover_cli.api.session.DooverCLISession.from_trusted_publisher",
+            "doover_cli.api.session.DooverCLISession.from_github_actions",
             return_value=session,
         ) as vend:
             registry.credential_helper()
@@ -388,12 +388,32 @@ class TestCredentialHelperInCI:
         session = mock.MagicMock()
         session.auth.token = "oidc-token"
         with mock.patch(
-            "doover_cli.api.session.DooverCLISession.from_trusted_publisher",
+            "doover_cli.api.session.DooverCLISession.from_github_actions",
             return_value=session,
         ):
             registry.credential_helper()
 
         assert json.loads(out.getvalue())["Secret"] == "oidc-token"
+
+    def test_a_named_service_account_is_used(self, monkeypatch):
+        """An API key with a trusted identity: its exchange is on data, not the
+        publisher endpoint, and the publisher audience the shared app workflow
+        sets isn't its audience."""
+        monkeypatch.setenv("DOOVER_SERVICE_ACCOUNT", "249736704536122883")
+        monkeypatch.setenv("DOOVER_OIDC_AUDIENCE", "https://api.doover.com")
+        out = _run_helper("get", monkeypatch=monkeypatch)
+
+        session = mock.MagicMock()
+        session.auth.token = "account-token"
+        with mock.patch(
+            "doover_cli.api.session.DooverCLISession.from_service_account",
+            return_value=session,
+        ) as vend:
+            registry.credential_helper()
+
+        assert json.loads(out.getvalue())["Secret"] == "account-token"
+        assert vend.call_args.args == ("249736704536122883",)
+        assert vend.call_args.kwargs["audience"] is None
 
     def test_a_registry_from_another_environment_is_refused(self, monkeypatch):
         """A staging workflow must not hand its token to the production registry.
