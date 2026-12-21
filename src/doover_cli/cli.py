@@ -21,6 +21,7 @@ from .apps.device_type import app as device_type_app
 from .grpc import app as grpc_app
 from .login import app as login_app
 from .report import app as reports_app
+from .secret import app as secrets_app
 from .apps import tunnel as tunnel_cmd
 from .user import org_app, users_app
 from .utils import sentry as sentry_utils
@@ -56,6 +57,7 @@ app.add_typer(
 )
 app.add_typer(login_app)
 app.add_typer(reports_app, name="report", help="Generate and manage reports.")
+app.add_typer(secrets_app, name="secret", help="Manage secrets on devices and groups.")
 app.command(
     name="tunnel",
     context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
