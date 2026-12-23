@@ -593,7 +593,7 @@ requires-dist = [
     { name = "jsf", specifier = ">=0.11.2" },
     { name = "paramiko", specifier = ">=3.5.1" },
     { name = "prompt-toolkit", specifier = ">=3.0.52" },
-    { name = "pydoover", specifier = ">=1.18.8" },
+    { name = "pydoover", specifier = ">=1.19.0" },
     { name = "pytz", specifier = ">=2025.2" },
     { name = "questionary", specifier = ">=1.10.0" },
     { name = "requests", specifier = ">=2.32.3" },
@@ -1350,15 +1350,15 @@ wheels = [
 
 [[package]]
 name = "pydoover"
-version = "1.18.8"
+version = "1.19.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
     { name = "httpx" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/80/3a/00720cfd6c5db1b6fa17a6754ff2e1db283f2d0393763fc58bb297b014b5/pydoover-1.18.8.tar.gz", hash = "sha256:3e16ce3dbc03a3446a312128caf10df9e531005c777fcb82f7e6f2b243f6f652", size = 657359, upload-time = "2026-11-18T05:29:40.939Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4b/d7/8304e820ccca691c592357db15af05686883e3441abe964405b8c890950a/pydoover-1.19.0.tar.gz", hash = "sha256:fdcf12909d01e1425a438c20f220fe5b92d1d7d1c317b2a3785bd9d06912afb2", size = 661430, upload-time = "2026-12-21T01:14:51.32Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e9/db/93565f5a7cc2e258e2b7c97645916992718580a07d1bcedc02bccd527c1d/pydoover-1.18.8-py3-none-any.whl", hash = "sha256:7e966f7e06901cb51cfbfcf721dff86622b9598b799bb0d9620b50a3ede866db", size = 353016, upload-time = "2026-11-18T05:29:39.587Z" },
+    { url = "https://files.pythonhosted.org/packages/bc/36/05bfe213bd44eda430998c5f980f65942c8b4487577618e2f536c02efa6a/pydoover-1.19.0-py3-none-any.whl", hash = "sha256:b36def1df11c8f7a87331b832972a61effe0529ae7e98a0a8d7494c8ce36a4ac", size = 355258, upload-time = "2026-12-21T01:14:49.768Z" },
 ]
 
 [[package]]
